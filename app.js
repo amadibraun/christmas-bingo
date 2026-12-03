@@ -1,6 +1,6 @@
 import { LETTERS, DEFAULT_SQUARES, PATTERNS, previewCells, isWin, cardFor, verify, trueMarks, nextCall, remaining,
-  parseSquares, validateDeck, newPlayerCode, newGameId, normCode, callKey, cellLetter } from "./logic.js?v=5";
-import { getBackend } from "./backend.js?v=5";
+  parseSquares, validateDeck, newPlayerCode, newGameId, normCode, callKey, cellLetter } from "./logic.js?v=6";
+import { getBackend } from "./backend.js?v=6";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
@@ -282,9 +282,13 @@ function renderPlayers(G2) {
 $("plist").addEventListener("click", e => {
   const b = e.target.closest("[data-kick]"); if (!b) return;
   const id = b.dataset.kick, name = PLAYERS[id]?.name || "Player";
-  twoTap(b, "Remove", () => B.kick(id, name));
+  twoTap(b, "Remove", async () => {
+    try { await B.kick(id, name); }
+    catch (err) { console.error(err); $("klist").insertAdjacentHTML("afterbegin", `<p class="note bad">Couldn't remove ${esc(name)}: ${esc(err?.message || err)}</p>`); }
+  });
 });
-$("klist").addEventListener("click", e => { const b = e.target.closest("[data-unkick]"); if (b) B.unkick(b.dataset.unkick); });
+$("klist").addEventListener("click", e => { const b = e.target.closest("[data-unkick]"); if (b) Promise.resolve().then(() => B.unkick(b.dataset.unkick)).catch(err => alertBox(err)); });
+const alertBox = err => { console.error(err); $("klist").insertAdjacentHTML("afterbegin", `<p class="note bad">Something went wrong: ${esc(err?.message || err)}</p>`); };
 
 // A player who was allowed back (or whose entry vanished) re-registers with their same locked code
 let joining = false;

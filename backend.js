@@ -65,7 +65,7 @@ async function firebaseBackend(config) {
     onPresence: cb => D.onValue(r("presence"), s => cb(s.val() || {}), () => cb({})),
     onKickedAll: cb => D.onValue(r("kicked"), s => cb(s.val() || {}), () => cb({})),
     onKicked: (id, cb) => D.onValue(r("kicked/" + id), s => cb(s.val()), () => cb(null)),
-    kick: (id, name) => D.update(r(""), { ["players/" + id]: null, ["kicked/" + id]: { name: String(name || "").slice(0, 30), t: D.serverTimestamp() } }),
+    kick: (id, name) => D.update(D.ref(db), { ["players/" + id]: null, ["kicked/" + id]: { name: String(name || "").slice(0, 30), t: D.serverTimestamp() } }),
     unkick: id => D.remove(r("kicked/" + id)),
     // Atomic so two admin tabs can never drop or duplicate a call
     editCalls: fn => D.runTransaction(r("game/calls"), cur => fn(Array.isArray(cur) ? cur.filter(Boolean) : Object.values(cur || {}))),
