@@ -7,7 +7,7 @@
 <title>Christmas Bingo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Poppins:wght@600;700&family=Playfair+Display:ital,wght@1,500&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -53,6 +53,11 @@
   </div>
   <div class="bingobar"><button class="btn red big" id="bingo" hidden>BINGO!</button></div>
   <div class="note" id="pmsg" hidden></div>
+</section>
+
+<section id="v-kicked" class="view wrap narrow center" hidden>
+  <h1>You've been <span>removed</span></h1>
+  <p class="sub">The host has taken you out of this game. If that's a mistake, let them know.</p>
 </section>
 
 <!-- ============ BIG SCREEN ============ -->
@@ -134,6 +139,14 @@
         <p class="note" id="aSqMsg" hidden></p>
       </div>
       <div class="panel">
+        <h2>Players</h2>
+        <div class="cap"><div class="capbar"><i id="capfill"></i></div><p id="captext"></p></div>
+        <p class="hint">Every open phone, the big screen and this page each use one of 100 spaces. Past 100, new phones can't connect.</p>
+        <input id="pfilter" placeholder="Search players" autocomplete="off" style="margin-top:12px">
+        <div id="plist" class="plist"></div>
+        <div id="klist"></div>
+      </div>
+      <div class="panel">
         <h2>Screens</h2>
         <p class="hint">Players: <a id="lnkPlay" target="_blank"></a><br>Big screen (projector or Teams): <a id="lnkScreen" target="_blank"></a></p>
         <label class="lbl" for="aTitle">Game title</label><input id="aTitle" maxlength="40">
@@ -143,8 +156,8 @@
 </section>
 
 <div class="loading" id="loading">Loading…</div>
-<script src="config.js?v=4"></script>
+<script src="config.js?v=5"></script>
 <script src="qrcode.js"></script>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

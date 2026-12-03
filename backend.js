@@ -6,10 +6,10 @@ const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
 function mockBackend() {
   const KEY = "xmas-bingo-mock";
   const ch = "BroadcastChannel" in window ? new BroadcastChannel(KEY) : null;
-  const subs = { game: [], claims: [], players: [] };
+  const subs = { game: [], claims: [], players: [], presence: [], kicked: [] };
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const write = db => { localStorage.setItem(KEY, JSON.stringify(db)); fire(); ch && ch.postMessage(1); };
-  const fire = () => { const db = read(); subs.game.forEach(f => f(db.game || null)); subs.claims.forEach(f => f(db.claims || {})); subs.players.forEach(f => f(db.players || {})); };
+  const fire = () => { const db = read(); subs.game.forEach(f => f(db.game || null)); for (const k of ["claims", "players", "presence", "kicked"]) subs[k].forEach(f => f(db[k] || {})); };
   ch && (ch.onmessage = fire);
   window.addEventListener("storage", e => e.key === KEY && fire());
   let uid = sessionStorage.getItem("mock-uid") || ("u" + Math.random().toString(36).slice(2, 10));
@@ -27,6 +27,12 @@ function mockBackend() {
     async editCalls(fn) { const db = read(); db.game = db.game || {}; db.game.calls = fn(Object.values(db.game.calls || {}).filter(Boolean)); write(db); },
     async addWinner(id, obj) { const db = read(); db.game = db.game || {}; db.game.winners = { ...(db.game.winners || {}), [id]: obj }; write(db); },
     uid: () => uid,
+    async present(view) { const db = read(); db.presence = { ...(db.presence || {}), [uid]: { view, t: Date.now() } }; write(db); window.addEventListener("pagehide", () => { const d = read(); if (d.presence) delete d.presence[uid]; localStorage.setItem(KEY, JSON.stringify(d)); ch && ch.postMessage(1); }); },
+    onPresence: cb => on("presence", cb),
+    onKickedAll: cb => on("kicked", cb),
+    onKicked: (id, cb) => on("kicked", all => cb(all?.[id] || null)),
+    async kick(id, name) { const db = read(); if (db.players) delete db.players[id]; db.kicked = { ...(db.kicked || {}), [id]: { name, t: Date.now() } }; write(db); },
+    async unkick(id) { const db = read(); if (db.kicked) delete db.kicked[id]; write(db); },
   };
 }
 
@@ -54,6 +60,13 @@ async function firebaseBackend(config) {
       return keep;
     },
     uid: () => uid,
+    // One presence entry per open page; Firebase removes it when the connection drops
+    async present(view) { const p = r("presence/" + uid); await D.onDisconnect(p).remove(); await D.set(p, { view, t: D.serverTimestamp() }); },
+    onPresence: cb => D.onValue(r("presence"), s => cb(s.val() || {}), () => cb({})),
+    onKickedAll: cb => D.onValue(r("kicked"), s => cb(s.val() || {}), () => cb({})),
+    onKicked: (id, cb) => D.onValue(r("kicked/" + id), s => cb(s.val()), () => cb(null)),
+    kick: (id, name) => D.update(r(""), { ["players/" + id]: null, ["kicked/" + id]: { name: String(name || "").slice(0, 30), t: D.serverTimestamp() } }),
+    unkick: id => D.remove(r("kicked/" + id)),
     // Atomic so two admin tabs can never drop or duplicate a call
     editCalls: fn => D.runTransaction(r("game/calls"), cur => fn(Array.isArray(cur) ? cur.filter(Boolean) : Object.values(cur || {}))),
     addWinner: (id, obj) => D.set(r("game/winners/" + id), obj),

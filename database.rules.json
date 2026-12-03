@@ -18,7 +18,7 @@
       ".read": true,
       ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
       "$id": {
-        ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
+        ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && !root.child('kicked').child(auth.uid).exists()",
         ".validate": "newData.hasChildren(['uid','name','code','gameId','round']) && newData.child('name').isString() && newData.child('name').val().length <= 30 && newData.child('code').isString() && newData.child('code').val().length <= 16 && newData.child('gameId').isString() && newData.child('gameId').val().length <= 12 && newData.child('round').isNumber()"
       }
     },
@@ -26,8 +26,22 @@
       ".read": true,
       ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
       "$uid": {
-        ".write": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !root.child('kicked').child(auth.uid).exists()",
         ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 30 && newData.child('code').isString() && newData.child('code').val().length <= 16 && (!data.exists() || newData.child('code').val() === data.child('code').val())"
+      }
+    },
+    "presence": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.val() === null || newData.child('view').isString()"
+      }
+    },
+    "kicked": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
       }
     }
   }

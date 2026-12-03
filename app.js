@@ -1,6 +1,6 @@
 import { LETTERS, DEFAULT_SQUARES, PATTERNS, previewCells, isWin, cardFor, verify, trueMarks, nextCall, remaining,
-  parseSquares, validateDeck, newPlayerCode, newGameId, normCode, callKey, cellLetter } from "./logic.js";
-import { getBackend } from "./backend.js";
+  parseSquares, validateDeck, newPlayerCode, newGameId, normCode, callKey, cellLetter } from "./logic.js?v=5";
+import { getBackend } from "./backend.js?v=5";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
@@ -13,7 +13,7 @@ const PLAY_URL = location.origin + location.pathname;
 const DEFAULT_GAME = () => ({ title: "Christmas Bingo", status: "setup", squares: DEFAULT_SQUARES, pattern: "line", prize: "",
   round: 1, gameId: "", deck: null, calls: [], auto: 0 });
 
-let B, G = null, CLAIMS = {}, PLAYERS = {}, gotGame = false;
+let B, G = null, CLAIMS = {}, PLAYERS = {}, PRESENCE = {}, KICKED = {}, gotGame = false, ME = null, iAmKicked = false;
 const mode = () => location.hash === "#screen" ? "screen" : location.hash === "#admin" ? "admin" : "player";
 
 function show(id) {
@@ -61,6 +61,7 @@ $("start").onclick = async () => {
 function freshMarks() { const m = Array(25).fill(false); m[12] = true; return m; }
 
 function renderPlayer() {
+  if (iAmKicked) return show("v-kicked");
   if (!P.name) return show("v-intro");
   const G2 = g();
   if (G2.status !== "live" || !G2.gameId) {
@@ -176,7 +177,7 @@ $("loginf").onsubmit = async e => {
   const pin = $("pin").value.trim();
   if (pin.length < 8) { $("loginmsg").hidden = false; $("loginmsg").textContent = "Use at least 8 characters."; return; }
   const ok = await B.adminLogin(pin);
-  if (ok) { isAdmin = true; sessionStorage.setItem("xb-admin", "1"); if (gotGame && !G) await B.setGame(DEFAULT_GAME()); render(); }
+  if (ok) { isAdmin = true; sessionStorage.setItem("xb-admin", "1"); B.onKickedAll(v => { KICKED = v || {}; if (mode() === "admin") render(); }); if (gotGame && !G) await B.setGame(DEFAULT_GAME()); render(); }
   else { $("loginmsg").hidden = false; $("loginmsg").textContent = "Wrong passphrase."; }
 };
 const armed = {};
@@ -257,8 +258,39 @@ function renderAdmin() {
   if (!squaresDirty) fillSquares(G2.squares || DEFAULT_SQUARES);
   $("lnkPlay").href = PLAY_URL; $("lnkPlay").textContent = PLAY_URL.replace(/^https?:\/\//, "");
   $("lnkScreen").href = PLAY_URL + "#screen"; $("lnkScreen").textContent = "open big screen";
+  renderPlayers(G2);
   const ws = winnersFor(G2);
   $("aWinCount").textContent = ws.length ? `(${ws.filter(w => w.ok).length})` : "";  $("aClaims").innerHTML = ws.length ? ws.map(w => `<div class="winner"><span><strong>${esc(w.name)}</strong> <span class="hint">${esc(w.code)}</span></span><span>R${esc(w.round)} · ${esc(PATTERNS[w.pattern]?.name || "")} <span class="${w.ok ? "ok" : "no"}">${w.ok ? "✓ Confirmed" : "✗ Not valid"}</span></span></div>`).join("") : `<p class="hint">Wins show here the moment a player hits BINGO. Each one is checked against the calls.</p>`;
+}
+
+const CAP = 100;
+let pfilter = "";
+$("pfilter").oninput = () => { pfilter = $("pfilter").value.trim().toLowerCase(); renderAdmin(); };
+function renderPlayers(G2) {
+  const live = Object.keys(PRESENCE).length, pct = Math.min(100, live / CAP * 100);
+  const f = $("capfill"); f.style.width = pct + "%"; f.className = live >= 90 ? "full" : live >= 70 ? "warn" : "";
+  const joined = Object.keys(PLAYERS).length, online = Object.keys(PLAYERS).filter(id => PRESENCE[id]).length;
+  $("captext").textContent = `${live} / ${CAP} connected`;
+  const wonBy = new Map(); confirmed(G2).forEach(w => wonBy.set(w.code, [...(wonBy.get(w.code) || []), w.round]));
+  const rows = Object.entries(PLAYERS).map(([id, p]) => ({ id, ...p, on: !!PRESENCE[id] }))
+    .filter(p => !pfilter || String(p.name).toLowerCase().includes(pfilter) || String(p.code).toLowerCase().includes(pfilter))
+    .sort((a, b) => (b.on - a.on) || String(a.name).localeCompare(String(b.name)));
+  $("plist").innerHTML = `<p class="hint" style="margin:0 0 6px">${joined} joined · ${online} online now</p>` + (rows.length ? rows.map(p => `<div class="prow"><span class="dot${p.on ? " on" : ""}" title="${p.on ? "Online" : "Offline"}"></span><div class="who"><strong>${esc(p.name)}${(wonBy.get(p.code) || []).map(r => `<span class="badge">Won R${esc(r)}</span>`).join("")}</strong><span>${esc(p.code)}</span></div><button class="btn ghost sm" data-kick="${esc(p.id)}" id="k-${esc(p.id)}">Remove</button></div>`).join("") : `<p class="hint">${joined ? "No match." : "Players appear here as they join."}</p>`);
+  const ks = Object.entries(KICKED);
+  $("klist").innerHTML = ks.length ? `<h2 style="margin-top:16px;font-size:17px">Removed</h2>` + ks.map(([id, k]) => `<div class="prow"><div class="who"><strong>${esc(k?.name || "Player")}</strong></div><button class="btn ghost sm" data-unkick="${esc(id)}">Allow back</button></div>`).join("") : "";
+}
+$("plist").addEventListener("click", e => {
+  const b = e.target.closest("[data-kick]"); if (!b) return;
+  const id = b.dataset.kick, name = PLAYERS[id]?.name || "Player";
+  twoTap(b, "Remove", () => B.kick(id, name));
+});
+$("klist").addEventListener("click", e => { const b = e.target.closest("[data-unkick]"); if (b) B.unkick(b.dataset.unkick); });
+
+// A player who was allowed back (or whose entry vanished) re-registers with their same locked code
+let joining = false;
+function ensureJoined() {
+  if (mode() !== "player" || !P.name || iAmKicked || joining || !ME || PLAYERS[ME]) return;
+  joining = true; B.join(P.name, P.code).then(code => { if (code && code !== P.code) { P.code = code; savP(); } }).catch(() => {}).finally(() => { joining = false; });
 }
 
 /* ======================= BOOT ======================= */
@@ -271,10 +303,14 @@ window.addEventListener("hashchange", render);
 
 (async () => {
   B = await getBackend();
-  try { await B.init(); } catch (e) { $("loading").textContent = "Couldn't connect. Check your internet and refresh."; console.error(e); return; }
+  try { ME = await B.init(); } catch (e) { $("loading").textContent = "Couldn't connect. Check your internet and refresh."; console.error(e); return; }
   B.onGame(v => { G = v; if (!gotGame) { gotGame = true; if (!G && isAdmin && mode() === "admin") B.setGame(DEFAULT_GAME()); } render(); });
   B.onClaims(v => { CLAIMS = v || {}; if (mode() !== "player") render(); });
-  B.onPlayers(v => { PLAYERS = v || {}; if (mode() !== "player" || !$("v-wait").hidden) render(); });
+  B.onPlayers(v => { PLAYERS = v || {}; ensureJoined(); if (mode() !== "player" || !$("v-wait").hidden) render(); });
+  B.onPresence(v => { PRESENCE = v || {}; if (mode() === "admin") render(); });
+  B.onKicked(ME, v => { iAmKicked = !!v; ensureJoined(); if (mode() === "player") render(); });
+  if (isAdmin) B.onKickedAll(v => { KICKED = v || {}; if (mode() === "admin") render(); });
+  B.present(mode()).catch(e => console.warn("presence", e));
   $("loading").hidden = true;
   render();
   window.addEventListener("load", () => mode() === "screen" && render());

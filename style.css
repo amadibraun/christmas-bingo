@@ -133,3 +133,19 @@ textarea{min-height:200px;resize:vertical;line-height:1.4}
 @media(max-width:600px){.sqgrid{grid-template-columns:minmax(0,1fr)}.sqgrid textarea{min-height:140px}}
 @media(prefers-reduced-motion:reduce){.view,.pop{animation-name:fade}.snow{animation-duration:3s}.btn:active,.cell:active,.pat:active{transform:none}.cell::after{transform:none}}
 @keyframes fade{from{opacity:0}}
+
+/* players + capacity */
+.cap{display:flex;align-items:center;gap:12px;margin-top:4px}
+.capbar{flex:1;height:12px;border-radius:99px;background:#ffffff14;overflow:hidden}
+.capbar i{display:block;height:100%;width:0;border-radius:99px;background:#4fbf7a;transition:width 300ms var(--out),background-color 300ms ease}
+.capbar i.warn{background:var(--gold)}.capbar i.full{background:var(--red)}
+.cap p{margin:0;font-weight:700;white-space:nowrap}
+.plist{margin-top:10px;max-height:420px;overflow-y:auto}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #ffffff14}
+.prow:first-child{border-top:0}
+.prow .dot{flex:none;width:10px;height:10px;border-radius:50%;background:#ffffff30}
+.prow .dot.on{background:#4fbf7a;box-shadow:0 0 0 3px #4fbf7a33}
+.prow .who{flex:1;min-width:0}
+.prow .who strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .who span{color:var(--mut);font-size:13px}
+.badge{font-size:12px;font-weight:700;background:var(--gold);color:var(--ink);border-radius:99px;padding:1px 8px;margin-left:6px}
