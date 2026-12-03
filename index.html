@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d3527">
+<title>Christmas Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ PLAYER ============ -->
+<section id="v-intro" class="view wrap narrow" hidden>
+  <h1>Christmas <span>Bingo</span></h1>
+  <p class="sub">Here's how to play. It takes 10 seconds.</p>
+  <ol class="steps">
+    <li><b>1</b><div><strong>You get your own card</strong><span>Every card is different.</span></div></li>
+    <li><b>2</b><div><strong>The host calls a letter and a square</strong><span>Like "N: Sorrel". Look in that column.</span></div></li>
+    <li><b>3</b><div><strong>Tap it if it's on your card</strong><span>Tap again to undo. Every call so far is on your screen.</span></div></li>
+    <li><b>4</b><div><strong>Match the shape, then hit BINGO!</strong><span>The shape for each round shows at the top.</span></div></li>
+  </ol>
+  <label class="lbl" for="pname">Your name</label>
+  <input id="pname" maxlength="30" autocomplete="given-name" placeholder="So the host knows who won">
+  <button class="btn gold big" id="start">Start playing</button>
+</section>
+
+<section id="v-wait" class="view wrap narrow center" hidden>
+  <div class="snow" aria-hidden="true"></div>
+  <h1>You're in, <span id="wname"></span>!</h1>
+  <p class="sub">Waiting for the host to start the game. Your card will appear here by itself.</p>
+  <p class="pill" id="wcount"></p>
+</section>
+
+<section id="v-play" class="view wrap narrow" hidden>
+  <div class="roundbar">
+    <div class="mini" id="ppat" aria-hidden="true"></div>
+    <div><small id="pround"></small><strong id="ppatname"></strong><small id="pprize"></small></div>
+  </div>
+  <div class="callcard" aria-live="polite">
+    <small id="pcount">Waiting for the first call…</small>
+    <div class="latest"><b id="pL"></b><strong id="pitem"></strong></div>
+    <button class="linkbtn" id="ptoggle" aria-expanded="false">See all calls</button>
+    <div class="board small" id="pboard" hidden></div>
+  </div>
+  <div class="card">
+    <div class="head"><b>B</b><b>I</b><b>N</b><b>G</b><b>O</b></div>
+    <div class="grid" id="grid"></div>
+    <div class="code">Card code <span id="mycode"></span></div>
+  </div>
+  <div class="bingobar"><button class="btn red big" id="bingo" hidden>BINGO!</button></div>
+  <div class="note" id="pmsg" hidden></div>
+</section>
+
+<!-- ============ BIG SCREEN ============ -->
+<section id="v-screen" class="view wrap wide" hidden>
+  <header class="shead"><h1 id="stitle">Christmas <span>Bingo</span></h1><p class="pill" id="scount"></p></header>
+  <div class="sgrid">
+    <div class="stack">
+      <div class="ball" aria-live="polite"><small id="sround"></small><div class="latest huge"><b id="sL"></b><strong id="sitem"></strong></div></div>
+      <div class="panel rowp">
+        <div class="mini big" id="spat" aria-hidden="true"></div>
+        <div><small>This round</small><strong id="spatname"></strong><small id="sprize"></small></div>
+      </div>
+      <div class="panel" id="swinners"></div>
+    </div>
+    <div class="stack">
+      <div class="board" id="sboard"></div>
+      <div class="panel qrp"><div id="qr" class="qr"></div><div><strong>Scan to play</strong><span id="slink"></span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ADMIN ============ -->
+<section id="v-login" class="view wrap narrow" hidden>
+  <h1>Host <span>admin</span></h1>
+  <p class="sub">Enter your passphrase. The first one ever entered becomes the passphrase, so set it before you share the link.</p>
+  <form id="loginf"><label class="lbl" for="pin">Passphrase (8+ characters)</label><input id="pin" type="password" autocomplete="current-password" minlength="8" required>
+  <button class="btn gold big">Unlock</button></form>
+  <p class="note bad" id="loginmsg" hidden></p>
+</section>
+
+<section id="v-admin" class="view wrap wide" hidden>
+  <header class="shead"><h1>Host <span>admin</span></h1><p class="pill" id="astatus"></p></header>
+  <p class="sub" id="amock" hidden>Test mode: not connected to Firebase yet. Open the player page in another tab to try it.</p>
+  <div class="agrid">
+    <div class="stack">
+      <div class="panel">
+        <h2>Game</h2>
+        <div class="row wrapr">
+          <button class="btn ghost" id="aLobby">End game</button>
+          <button class="btn gold" id="aStart">Start game</button>
+          <button class="btn ghost" id="aNext">Next round</button>
+          <button class="btn ghost" id="aNew">New game</button>
+        </div>
+        <p class="hint" id="aGameHint"></p>
+      </div>
+      <div class="panel">
+        <h2>Calling</h2>
+        <div class="latest mid"><b id="aL"></b><strong id="aitem">No calls yet</strong></div>
+        <div class="row wrapr">
+          <button class="btn gold grow" id="aCall">Call next <small>(Space)</small></button>
+          <button class="btn ghost" id="aUndo">Undo</button>
+        </div>
+        <div class="row wrapr seg" id="aAuto" role="group" aria-label="Auto-call">
+          <span class="hint">Auto-call:</span>
+          <button class="btn ghost sm" data-s="0">Off</button><button class="btn ghost sm" data-s="10">10s</button><button class="btn ghost sm" data-s="20">20s</button><button class="btn ghost sm" data-s="30">30s</button><button class="btn ghost sm" data-s="60">60s</button>
+        </div>
+        <p class="hint" id="aAutoHint"></p>
+      </div>
+      <div class="panel">
+        <h2>Winners <span class="hint" id="aWinCount"></span></h2>
+        <div id="aClaims"></div>
+        <div class="row" style="margin-top:12px"><input id="vcode" placeholder="Check a code, e.g. ELF-4821" autocomplete="off"><button class="btn" id="vbtn">Check</button></div>
+        <div id="vout"></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="panel">
+        <h2>This round's shape</h2>
+        <div class="pats" id="aPats"></div>
+        <label class="lbl" for="aPrize">Prize for this round (optional)</label>
+        <input id="aPrize" maxlength="60" placeholder="e.g. Gift card">
+      </div>
+      <div class="panel">
+        <h2>Squares</h2>
+        <p class="hint">One per line. Edits take effect on the next <b>Start game</b>. Cards that are already out don't change.</p>
+        <div class="sqgrid" id="aSquares"></div>
+        <div class="row wrapr"><button class="btn gold" id="aSave">Save squares</button><button class="btn ghost" id="aReset">Restore defaults</button></div>
+        <p class="note" id="aSqMsg" hidden></p>
+      </div>
+      <div class="panel">
+        <h2>Screens</h2>
+        <p class="hint">Players: <a id="lnkPlay" target="_blank"></a><br>Big screen (projector or Teams): <a id="lnkScreen" target="_blank"></a></p>
+        <label class="lbl" for="aTitle">Game title</label><input id="aTitle" maxlength="40">
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="loading" id="loading">Loading…</div>
+<script src="config.js"></script>
+<script src="qrcode.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
