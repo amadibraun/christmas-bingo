@@ -7,13 +7,13 @@
 <title>Christmas Bingo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Poppins:wght@600;700&family=Playfair+Display:ital,wght@1,500&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
 <!-- ============ PLAYER ============ -->
 <section id="v-intro" class="view wrap narrow" hidden>
-  <img class="logo" src="logo.png" alt="Digicel Business">
+  
   <p class="eyebrow">The eighth gift · Ice breaker</p>
   <h1>Christmas <span>Bingo</span></h1>
   <p class="sub">Here's how to play. It takes 10 seconds.</p>
@@ -58,7 +58,7 @@
 <!-- ============ BIG SCREEN ============ -->
 <section id="v-screen" class="view wrap wide" hidden>
   <div class="frame" aria-hidden="true"></div>
-  <header class="shead"><div><img class="logo" src="logo.png" alt="Digicel Business"><p class="eyebrow">The eighth gift · Ice breaker</p><h1 id="stitle">Christmas <span>Bingo</span></h1></div><div style="text-align:right"><p class="pill" id="scount"></p><p class="tagline">Let it snow!</p></div></header>
+  <header class="shead"><div><p class="eyebrow">The eighth gift · Ice breaker</p><h1 id="stitle">Christmas <span>Bingo</span></h1></div><div style="text-align:right"><p class="pill" id="scount"></p><p class="tagline">Let it snow!</p></div></header>
   <div class="sgrid">
     <div class="stack">
       <div class="ball" aria-live="polite"><small id="sround"></small><div class="latest huge"><b id="sL"></b><strong id="sitem"></strong></div></div>
@@ -85,7 +85,7 @@
 </section>
 
 <section id="v-admin" class="view wrap wide" hidden>
-  <header class="shead"><div><img class="logo" src="logo.png" alt="Digicel Business"><h1>Host <span>admin</span></h1></div><p class="pill" id="astatus"></p></header>
+  <header class="shead"><div><h1>Host <span>admin</span></h1></div><p class="pill" id="astatus"></p></header>
   <p class="sub" id="amock" hidden>Test mode: not connected to Firebase yet. Open the player page in another tab to try it.</p>
   <div class="agrid">
     <div class="stack">
@@ -143,8 +143,8 @@
 </section>
 
 <div class="loading" id="loading">Loading…</div>
-<script src="config.js?v=3"></script>
+<script src="config.js?v=4"></script>
 <script src="qrcode.js"></script>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
